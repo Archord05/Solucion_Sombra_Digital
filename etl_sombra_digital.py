@@ -45,7 +45,11 @@ def extract_sources() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 def compute_data_quality_index(df: pd.DataFrame, cols: list[str]) -> pd.Series:
-    """Calcula el Índice de Calidad del Dato (ICD en 0..1) por fila."""
+    """
+    Calcula el Índice de Calidad del Dato estático de pre-ingesta ETL (0..1) por fila.
+    Nota: En operación en tiempo real, el Nodo 1 (motor_nodos.py) calcula el ICD dinámico
+    de borde según canales faltantes (NaN) y outliers (> 1,5 × P95).
+    """
     non_null_ratio = df[cols].notna().mean(axis=1)
     non_neg_ratio = (df[cols].fillna(0) >= 0).mean(axis=1)
     return (0.7 * non_null_ratio + 0.3 * non_neg_ratio).round(4)

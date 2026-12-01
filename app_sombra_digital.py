@@ -69,10 +69,12 @@ st.markdown(
 st.sidebar.header("Controles Operacionales (Nivel 2)")
 st.sidebar.caption("Configura fallas de sensores en faena y el umbral de control del Gemelo Digital.")
 noise_level = st.sidebar.slider("Ruido en sensores de terreno (σ)", 0.0, 1.0, 0.45, 0.05)
-missing_rate = st.sidebar.slider("Datos perdidos / desconexión (%)", 0, 40, 15, 5) / 100.0
+missing_rate = st.sidebar.slider("Datos perdidos / desconexión (%)", 0, 40, 15, 1) / 100.0
 icd_threshold = st.sidebar.slider("Umbral mínimo ICD (Nodo 1–4)", 0.60, 0.95, 0.80, 0.05)
+holes_sorted = sorted(sondajes_df["hole_id"].unique())
+default_hole_idx = holes_sorted.index("DH_-510_-380") if "DH_-510_-380" in holes_sorted else 0
 selected_hole = st.sidebar.selectbox(
-    "Sondaje en monitoreo activo", sorted(sondajes_df["hole_id"].unique())
+    "Sondaje en monitoreo activo", holes_sorted, index=default_hole_idx
 )
 
 st.sidebar.divider()
@@ -119,9 +121,9 @@ with tab1:
         "Meta: < 3000 ms (N1→N5 real)",
     )
     c4.metric(
-        "KPI 4 · Precisión Validada (F1 / PPA)",
-        f"{kpis['f1_sombra_validada']*100:.1f}%",
-        f"+{(kpis['f1_sombra_validada'] - kpis['f1_caja_negra'])*100:.1f} pts vs Caja Negra | PPA: {kpis['ppa_post_n6_pct']}%",
+        "KPI 4 · Exactitud Validada / PPA",
+        f"{kpis['acc_sombra_validada_pct']:.1f}%",
+        f"F1: {kpis['f1_sombra_validada']*100:.1f}% (+{(kpis['f1_sombra_validada'] - kpis['f1_caja_negra'])*100:.1f} pts) | PPA N6: {kpis['ppa_post_n6_pct']}%",
     )
 
     st.divider()
@@ -221,7 +223,7 @@ with tab2:
     st.subheader("Simulación de Flujo Continuo y Bucle Bidireccional (Nivel 0–2 ↔ Nivel 3–4)")
     st.markdown(
         """
-        Esta vista demuestra el **nivel Sobresaliente (Gemelo Bidireccional)** mediante eventos discretos en **SimPy**:  
+        Esta vista demuestra la **madurez de Gemelo Digital Bidireccional (`Físico ↔ Digital`)** mediante eventos discretos en **SimPy**:  
         - **Lazo Abierto (Sombra / sin retorno):** el sensor opera con ruido/desconexión constante sin corrección automática.  
         - **Lazo Cerrado (Gemelo Bidireccional):** cuando el **Nodo 5** detecta `CMD_RECALIBRAR_SENSOR` o `CMD_REDUCIR_AVANCE_REMUESTREO`, devuelve la consigna automáticamente al simulador físico, reduciendo la deriva del sensor y mejorando la calidad (`ICD`) y la precisión en los pasos siguientes.
         """
@@ -342,7 +344,7 @@ with tab3:
     n1, n2, n3, n4, n5 = st.columns(5)
     with n1:
         st.markdown("#### N1 · Calidad Dato")
-        st.caption("Nivel 0–2 (Sensores)")
+        st.caption("Nivel 2 (Borde / SCADA)")
         st.metric("Índice ICD", f"{trace_orig['icd']:.2f}")
         if trace_orig["missing_cols"]:
             st.error(f"Faltan: {', '.join(FEATURE_LABELS[c].split(' (')[0] for c in trace_orig['missing_cols'])}")
@@ -513,14 +515,18 @@ with tab5:
         )
         st.plotly_chart(fig_hm2, use_container_width=True)
 
-    # Identificación automática del límite de degradación
-    crit_rows = sens_df[sens_df["tasa_retencion_pct"] >= 50.0]
-    lim_msg = (
-        f"A partir de **Ruido σ ≥ {crit_rows['ruido_sigma'].min()}** o **Datos Perdidos ≥ {crit_rows['datos_perdidos_pct'].min()}%**, "
-        f"la tasa de retención preventiva supera el **50%** (máximo {sens_df['tasa_retencion_pct'].max():.1f}%), "
-        "lo que marca el **límite operacional** donde el sistema deja de recomendar automáticamente y exige recalibración física obligatoria (bucle bidireccional)."
-        if not crit_rows.empty
-        else "En todo el rango barrido, la tasa de retención se mantuvo bajo el 50% con ganancia positiva consistente sobre la caja negra."
-    )
+    # Identificación automática del límite operacional de degradación
+    crit_noise = sens_df[sens_df["f1_sombra_pct"] < 75.0]
+    crit_miss = sens_df[sens_df["tasa_retencion_pct"] >= 40.0]
+    if not crit_noise.empty or not crit_miss.empty:
+        sigma_lim = crit_noise["ruido_sigma"].min() if not crit_noise.empty else sens_df["ruido_sigma"].max()
+        miss_lim = crit_miss["datos_perdidos_pct"].min() if not crit_miss.empty else sens_df["datos_perdidos_pct"].max()
+        lim_msg = (
+            f"A partir de **Ruido σ ≥ {sigma_lim:.1f}** (donde el F1 validado cae bajo 75%: {crit_noise['f1_sombra_pct'].min():.1f}%–{crit_noise['f1_sombra_pct'].max():.1f}%) "
+            f"o **Datos Perdidos ≥ {miss_lim}%** (donde la retención preventiva alcanza {crit_miss['tasa_retencion_pct'].min():.1f}%–{sens_df['tasa_retencion_pct'].max():.1f}%), "
+            "se alcanza el **límite operacional del modelo**: el sistema frena decisiones automáticas de ley y exige recalibración física obligatoria (bucle bidireccional) y auditoría inversa N6."
+        )
+    else:
+        lim_msg = "En el umbral ICD actual, el modelo se mantiene sobre 75% de F1 y bajo 40% de retención con ganancia positiva consistente."
     st.warning(f"**Diagnóstico de Límites del Modelo:** {lim_msg}")
     st.dataframe(sens_df, use_container_width=True, hide_index=True)

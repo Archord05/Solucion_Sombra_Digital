@@ -1,7 +1,7 @@
 """
 Simulador de Flujo Automático y Bucle Bidireccional (SimPy + MQTT opcional).
 
-Implementa el nivel Sobresaliente (Gemelo Digital Bidireccional: Físico <-> Digital):
+Implementa la madurez de Gemelo Digital Bidireccional (Físico <-> Digital):
   - Activo físico (Nivel 0-2 ISA-95): perforadora avanzando paso a paso en un sondaje
     mediante eventos discretos en SimPy, sujeta a deriva/ruido de sensores y pérdida de señal.
   - Flujo de ida (Físico -> Digital): publica telemetría en vivo (tópico MQTT opcional

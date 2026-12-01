@@ -9,12 +9,13 @@ Características principales:
   - Módulo de Análisis de Sensibilidad y Límites del Modelo (Ruido × Datos Faltantes).
 
 Nodos ISA-95:
-  N1 (Nivel 0-2): Percepción y Calidad del Dato (ICD)
+  Niveles 0-1   : Activo Físico Simulado y Actuadores Virtuales (SimPy)
+  N1 (Nivel 2)  : Percepción y Calidad del Dato en Borde (ICD dinámico)
   N2 (Nivel 3)  : Inferencia Base (Clasificación operacional + Ley Cu)
   N3 (Nivel 3)  : Atribución Causal Local (TreeSHAP)
   N4 (Nivel 3)  : Validación Físico-Geológica e Incertidumbre
   N5 (Nivel 3-4): Síntesis, Decisión Operacional y Consigna de Retorno
-  N6 (Nivel 3-4): Revisión Inversa (Backtracking), Persistencia y Re-simulación
+  N6 (Nivel 3-4): Revisión Inversa (Backtracking), Persistencia SQLite y Re-simulación
 """
 
 from __future__ import annotations
@@ -427,7 +428,7 @@ def run_sensitivity_grid(
 ) -> pd.DataFrame:
     """
     Ejecuta un análisis sistemático de sensibilidad (Ruido × Datos Faltantes)
-    para identificar los límites operacionales del modelo (Criterio Sobresaliente Etapa 2).
+    para delimitar las zonas seguras y los límites operacionales del modelo.
     """
     if noise_grid is None:
         noise_grid = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
