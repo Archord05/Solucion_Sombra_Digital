@@ -25,7 +25,7 @@ from motor_nodos import (
 from simulador_bidireccional import MQTT_AVAILABLE, run_bidirectional_simulation
 
 st.set_page_config(
-    page_title="Gemelo Digital Explicable | 6 Nodos de Pensamiento (ISA-95)",
+    page_title="Sombra Digital Explicable | 6 Nodos de Pensamiento (ISA-95)",
     layout="wide",
 )
 
@@ -57,17 +57,17 @@ def cached_sensitivity(_engine, _sondajes, icd_threshold: float):
 engine, sondajes_df = init_system()
 
 # --- ENCABEZADO PRINCIPAL ---
-st.title("Gemelo Digital Explicable: Monitoreo de Sondajes y Ley de Bloques")
+st.title("Sombra Digital Explicable con Extensión Bidireccional Simulada: Monitoreo de Sondajes y Ley de Bloques")
 st.markdown(
     f"""
-    Plataforma de **6 Nodos de Pensamiento** bajo **ISA-95** (**Nivel 0–2 Terreno ↔ Nivel 3–4 Operaciones**) que abre la "caja negra" mediante **TreeSHAP**, validación estequiométrica, auditoría inversa (**Nodo 6**) y **bucle bidireccional SimPy/MQTT**.  
-    **Motor activo:** `XGBoost + SHAP` entrenado en **{engine.device.upper()}** ({engine.train_time_s} s sobre {engine.n_train_blocks:,} bloques sin fuga espacial).
+    Plataforma de **6 Nodos de Pensamiento** bajo **ISA-95** (**Nivel 0–2 Terreno ↔ Nivel 3–4 Operaciones**) que abre la "caja negra" mediante **TreeSHAP**, validación estequiométrica, auditoría inversa (**Nodo 6**) y **extensión de control bidireccional simulado en SimPy/MQTT**.  
+    **Motor activo:** `XGBoost + SHAP` entrenado en **{engine.device.upper()}** ({engine.train_time_s} s sobre {engine.n_train_blocks:,} bloques sin fuga espacial) · **Equipo N° 3 (UCN)**.
     """
 )
 
 # --- SIDEBAR: CONTROLES DE SIMULACIÓN ---
 st.sidebar.header("Controles Operacionales (Nivel 2)")
-st.sidebar.caption("Configura fallas de sensores en faena y el umbral de control del Gemelo Digital.")
+st.sidebar.caption("Configura fallas de sensores en faena y el umbral de control de la Sombra Digital.")
 noise_level = st.sidebar.slider("Ruido en sensores de terreno (σ)", 0.0, 1.0, 0.45, 0.05)
 missing_rate = st.sidebar.slider("Datos perdidos / desconexión (%)", 0, 40, 15, 1) / 100.0
 icd_threshold = st.sidebar.slider("Umbral mínimo ICD (Nodo 1–4)", 0.60, 0.95, 0.80, 0.05)
@@ -223,9 +223,9 @@ with tab2:
     st.subheader("Simulación de Flujo Continuo y Bucle Bidireccional (Nivel 0–2 ↔ Nivel 3–4)")
     st.markdown(
         """
-        Esta vista demuestra la **madurez de Gemelo Digital Bidireccional (`Físico ↔ Digital`)** mediante eventos discretos en **SimPy**:  
-        - **Lazo Abierto (Sombra / sin retorno):** el sensor opera con ruido/desconexión constante sin corrección automática.  
-        - **Lazo Cerrado (Gemelo Bidireccional):** cuando el **Nodo 5** detecta `CMD_RECALIBRAR_SENSOR` o `CMD_REDUCIR_AVANCE_REMUESTREO`, devuelve la consigna automáticamente al simulador físico, reduciendo la deriva del sensor y mejorando la calidad (`ICD`) y la precisión en los pasos siguientes.
+        Esta vista demuestra la **extensión de control bidireccional simulada (`Físico ↔ Digital`)** sobre el núcleo de Sombra Digital mediante eventos discretos en **SimPy**:  
+        - **Lazo Abierto (Sombra Digital base / sin retorno):** el sensor opera con ruido/desconexión constante sin corrección automática.  
+        - **Lazo Cerrado (Extensión Bidireccional Simulada):** cuando el **Nodo 5** detecta `CMD_RECALIBRAR_SENSOR` o `CMD_REDUCIR_AVANCE_REMUESTREO`, devuelve la consigna automáticamente al simulador físico, reduciendo la deriva del sensor y mejorando la calidad (`ICD`) y la precisión en los pasos siguientes.
         """
     )
 
@@ -362,7 +362,8 @@ with tab3:
         st.caption("Nivel 3 (Explicabilidad)")
         for feat, val in trace_orig["top_drivers"]:
             nombre = FEATURE_LABELS[feat].split(" (")[0]
-            st.write(f"{'🟢' if val >= 0 else '🔴'} **{nombre}:** `{val:+.3f}%`")
+            signo = ":green[**(+)**]" if val >= 0 else ":red[**(-)**]"
+            st.write(f"{signo} **{nombre}:** `{val:+.3f}%`")
 
     with n4:
         st.markdown("#### N4 · Reglas y Riesgo")
@@ -422,7 +423,7 @@ with tab4:
         val = row_orig[feat]
         is_nan = pd.isna(val)
         default_val = float(engine.medians[feat]) if is_nan else float(val)
-        label = f"⚠️ {FEATURE_LABELS[feat]} [SIN SEÑAL]" if is_nan else FEATURE_LABELS[feat]
+        label = f"[!] {FEATURE_LABELS[feat]} [SIN SEÑAL]" if is_nan else FEATURE_LABELS[feat]
         edited_row[feat] = cols_edit[idx % 3].number_input(
             label,
             value=default_val,

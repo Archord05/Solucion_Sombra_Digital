@@ -1,15 +1,16 @@
-# Gemelo / Sombra Digital Explicable Basada en 6 Nodos de Pensamiento (ISA-95)
+# Sombra Digital Explicable con Extensión Bidireccional Simulada (6 Nodos de Pensamiento · ISA-95)
 
 **Asignatura:** TIC en Procesos Mineros (Semestre 202620) — Universidad Católica del Norte (UCN)  
-**Docente Guía:** Alejandro Peña Salazar · **Equipo de Investigación N° 4**  
-**Entregable:** Etapa 2 — Solución Funcional del Gemelo Digital (60%)
+**Docente Guía:** Alejandro Peña Salazar · **Equipo de Investigación N° 3**  
+**Integrantes:** Sean Castillo, Juan Almonte, Christian Aguilar, Adolfo Alonso, Gabriel Cruz  
+**Entregable:** Etapa 2 — Solución Funcional de Sombra Digital con Extensión Bidireccional Simulada (60%)
 
 ---
 
 ## 1. Propósito y Arquitectura por Capas (ISA-95)
 Esta solución aborda la brecha detectada en la revisión sistemática PRISMA 2020 (`N = 474` artículos): la concentración del `86,1%` de la IA explicable minera en el Nivel 3 de oficina y la ausencia de trazabilidad inversa en tiempo real en el Nivel 2.
 
-La arquitectura descompone la "caja negra" en **6 Nodos de Pensamiento** con **bucle bidireccional (`Físico ↔ Digital`)**:
+La arquitectura se fundamenta en un núcleo de **Sombra Digital Explicable (`Físico → Digital`)** sobre datos reales de pórfido de cobre, complementado con una **extensión de bucle bidireccional simulado (`Físico ↔ Digital` en SimPy/MQTT)** distribuida en **6 Nodos de Pensamiento**:
 * **Niveles 0–1 (Activo Físico y Sensores / SimPy):** Perforadora simulada por eventos discretos en 25 sondajes verticales (`1.100` lecturas) y actuadores virtuales de recalibración y velocidad de avance (`ROP`).
 * **Nivel 2 (SCADA / Streaming + Borde):** Bus de telemetría/consignas (`MQTT` opcional o local) y `N1 · Percepción y Calidad del Dato (ICD)` — detección en línea de canales desconectados (`NaN`) y *outliers* (`> 1,5 × P95`).
 * **Nivel 3 (MES / Motor Analítico Explicable):**
@@ -53,7 +54,7 @@ Solucion_Sombra_Digital/
    ```bash
    python etl_sombra_digital.py
    ```
-3. **Lanzar el panel interactivo del Gemelo Digital:**
+3. **Lanzar el panel interactivo de la Sombra Digital:**
    ```bash
    python -m streamlit run app_sombra_digital.py
    ```
